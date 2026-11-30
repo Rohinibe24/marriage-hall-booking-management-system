@@ -1,0 +1,226 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Marriage Hall Booking System</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Marriage Hall Booking System</h1>
+        <p>Smart and Simple Hall Booking Management</p>
+    </header>
+
+    <div class="container">
+
+        <!-- WELCOME SECTION -->
+
+        <section class="welcome">
+
+            <h2>Welcome to Marriage Hall Management</h2>
+
+            <p>
+                Manage marriage hall bookings, customer details,
+                event dates and booking information in one place.
+            </p>
+
+        </section>
+
+
+        <!-- DASHBOARD SECTION -->
+
+        <section class="dashboard">
+
+            <h2>Dashboard</h2>
+
+            <div class="cards">
+
+                <div class="card">
+                    <h3>New Booking</h3>
+                    <p>Create a new marriage hall booking.</p>
+                    <button type="button">New Booking</button>
+                </div>
+
+                <div class="card">
+                    <h3>View Bookings</h3>
+                    <p>View all existing hall bookings.</p>
+                    <button type="button">View Bookings</button>
+                </div>
+
+                <div class="card">
+                    <h3>Reports</h3>
+                    <p>Check booking reports and details.</p>
+                    <button type="button">View Reports</button>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- NEW BOOKING FORM -->
+
+        <section class="booking-form-section">
+
+            <h2>New Marriage Hall Booking</h2>
+
+            <form id="bookingForm">
+
+                <label>Customer Name</label>
+                <input type="text" id="customerName" required>
+
+                <label>Hall Name</label>
+                <input type="text" id="hallName" required>
+
+                <label>Event Date</label>
+                <input type="date" id="eventDate" required>
+
+                <label>Hall Capacity</label>
+                <input type="number" id="hallCapacity" min="51" required>
+
+                <label>Rent Amount</label>
+                <input type="number"
+                       id="rentAmount"
+                       min="0.01"
+                       step="0.01"
+                       required>
+
+                <label>Booking Status</label>
+
+                <select id="bookingStatus" required>
+                    <option value="">Select Status</option>
+                    <option value="CONFIRMED">CONFIRMED</option>
+                    <option value="PENDING">PENDING</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                </select>
+
+                <button type="submit">Create Booking</button>
+
+            </form>
+
+            <p id="message"></p>
+
+        </section>
+
+
+        <!-- VIEW BOOKINGS SECTION -->
+
+        <section class="booking-list-section">
+
+            <h2>All Marriage Hall Bookings</h2>
+
+            <table id="bookingsTable">
+
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Customer Name</th>
+                        <th>Hall Name</th>
+                        <th>Event Date</th>
+                        <th>Capacity</th>
+                        <th>Rent Amount</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="bookingsTableBody">
+                </tbody>
+
+            </table>
+
+            <p id="bookingListMessage"></p>
+
+        </section>
+
+
+        <!-- REPORTS SECTION -->
+
+        <section class="reports-section">
+
+            <h2>Booking Reports</h2>
+
+
+            <!-- DATE RANGE REPORT -->
+
+            <div class="report-card">
+
+                <h3>Date Range Report</h3>
+
+                <label>Start Date</label>
+                <input type="date" id="startDate">
+
+                <label>End Date</label>
+                <input type="date" id="endDate">
+
+                <button type="button" id="dateReportBtn">
+                    Generate Date Report
+                </button>
+
+                <div id="dateReportResult"></div>
+
+            </div>
+
+
+            <!-- CAPACITY REPORT -->
+
+            <div class="report-card">
+
+                <h3>Hall Capacity Report</h3>
+
+                <label>Minimum Capacity</label>
+
+                <input type="number"
+                       id="minCapacity"
+                       min="51"
+                       placeholder="Enter minimum capacity">
+
+                <button type="button" id="capacityReportBtn">
+                    Generate Capacity Report
+                </button>
+
+                <div id="capacityReportResult"></div>
+
+            </div>
+
+
+            <!-- STATUS REPORT -->
+
+            <div class="report-card">
+
+                <h3>Booking Status Report</h3>
+
+                <label>Select Booking Status</label>
+
+                <select id="reportStatus">
+                    <option value="">Select Status</option>
+                    <option value="CONFIRMED">CONFIRMED</option>
+                    <option value="PENDING">PENDING</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                </select>
+
+                <button type="button" id="statusReportBtn">
+                    Generate Status Report
+                </button>
+
+                <div id="statusReportResult"></div>
+
+            </div>
+
+        </section>
+
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
