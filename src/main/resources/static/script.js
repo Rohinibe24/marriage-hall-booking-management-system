@@ -1,4 +1,8 @@
 
+// ==========================================
+// MARRIAGE HALL BOOKING MANAGEMENT SYSTEM
+// ==========================================
+
 const bookingForm = document.getElementById("bookingForm");
 const message = document.getElementById("message");
 const eventDateInput = document.getElementById("eventDate");
@@ -6,8 +10,19 @@ const eventDateInput = document.getElementById("eventDate");
 const bookingsTableBody = document.getElementById("bookingsTableBody");
 const bookingListMessage = document.getElementById("bookingListMessage");
 
+const customerNameInput = document.getElementById("customerName");
+const hallNameInput = document.getElementById("hallName");
 
+const submitBtn = document.getElementById("submitBtn");
+const updateBtn = document.getElementById("updateBtn");
+const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+let editingBookingId = null;
+
+
+// ==========================================
 // SET MINIMUM EVENT DATE TO TOMORROW
+// ==========================================
 
 const tomorrow = new Date();
 tomorrow.setDate(tomorrow.getDate() + 1);
@@ -19,20 +34,117 @@ const day = String(tomorrow.getDate()).padStart(2, "0");
 eventDateInput.min = `${year}-${month}-${day}`;
 
 
-// CREATE NEW BOOKING
+// ==========================================
+// CUSTOMER NAME VALIDATION
+// Only English letters are allowed
+// ==========================================
 
-bookingForm.addEventListener("submit", async function(event) {
+customerNameInput.addEventListener("input", function () {
 
-    event.preventDefault();
+    const originalValue = this.value;
 
-    const bookingData = {
-        customerName: document.getElementById("customerName").value.trim(),
-        hallName: document.getElementById("hallName").value.trim(),
+    // Remove numbers, spaces and special characters
+    this.value = originalValue.replace(/[^a-zA-Z]/g, "");
+
+    if (originalValue !== this.value) {
+        message.style.color = "red";
+        message.textContent =
+            "Only uppercase and lowercase letters are allowed in Customer Name.";
+    } else {
+        message.textContent = "";
+    }
+
+});
+
+
+// ==========================================
+// GET BOOKING FORM DATA
+// ==========================================
+
+function getBookingData() {
+
+    return {
+        customerName: customerNameInput.value.trim(),
+        hallName: hallNameInput.value,
         eventDate: eventDateInput.value,
         hallCapacity: Number(document.getElementById("hallCapacity").value),
         rentAmount: Number(document.getElementById("rentAmount").value),
         bookingStatus: document.getElementById("bookingStatus").value
     };
+
+}
+
+
+// ==========================================
+// VALIDATE BOOKING DATA
+// ==========================================
+
+function validateBooking(data) {
+
+    if (!/^[a-zA-Z]+$/.test(data.customerName)) {
+        message.style.color = "red";
+        message.textContent =
+            "Customer Name must contain only uppercase and lowercase letters.";
+        return false;
+    }
+
+    if (!data.hallName || !data.eventDate || !data.bookingStatus) {
+        message.style.color = "red";
+        message.textContent = "Please fill in all required fields.";
+        return false;
+    }
+
+    if (data.hallCapacity <= 50) {
+        message.style.color = "red";
+        message.textContent = "Hall capacity must be greater than 50.";
+        return false;
+    }
+
+    if (data.rentAmount <= 0) {
+        message.style.color = "red";
+        message.textContent = "Rent amount must be greater than zero.";
+        return false;
+    }
+
+    return true;
+
+}
+
+
+// ==========================================
+// RESET FORM TO CREATE MODE
+// ==========================================
+
+function resetBookingForm() {
+
+    bookingForm.reset();
+
+    editingBookingId = null;
+
+    submitBtn.style.display = "inline-block";
+    updateBtn.style.display = "none";
+    cancelEditBtn.style.display = "none";
+
+    message.textContent = "";
+
+    eventDateInput.min = `${year}-${month}-${day}`;
+
+}
+
+
+// ==========================================
+// CREATE NEW BOOKING
+// ==========================================
+
+bookingForm.addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const bookingData = getBookingData();
+
+    if (!validateBooking(bookingData)) {
+        return;
+    }
 
     message.style.color = "#174d35";
     message.textContent = "Saving booking...";
@@ -41,14 +153,18 @@ bookingForm.addEventListener("submit", async function(event) {
 
         const response = await fetch("/api/v1/hall-bookings", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json"
+            },
             body: JSON.stringify(bookingData)
         });
 
-        const result = await response.json();
+        const result = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            throw new Error(result.error || result.message || "Unable to create booking.");
+            throw new Error(
+                result.error || result.message || "Unable to create booking."
+            );
         }
 
         message.style.color = "green";
@@ -56,7 +172,9 @@ bookingForm.addEventListener("submit", async function(event) {
             "Booking created successfully! Booking ID: " + result.bookingID;
 
         bookingForm.reset();
-        loadBookings();
+        eventDateInput.min = `${year}-${month}-${day}`;
+
+        await loadBookings();
 
     } catch (error) {
 
@@ -68,7 +186,9 @@ bookingForm.addEventListener("submit", async function(event) {
 });
 
 
-// DISPLAY ALL BOOKINGS
+// ==========================================
+// LOAD ALL BOOKINGS
+// ==========================================
 
 async function loadBookings() {
 
@@ -93,7 +213,7 @@ async function loadBookings() {
 
         bookingListMessage.textContent = "";
 
-        bookings.forEach(function(booking) {
+        bookings.forEach(function (booking) {
 
             const row = document.createElement("tr");
 
@@ -107,96 +227,74 @@ async function loadBookings() {
                 booking.bookingStatus
             ];
 
-            values.forEach(function(value) {
+            values.forEach(function (value) {
+
                 const cell = document.createElement("td");
                 cell.textContent = value;
                 row.appendChild(cell);
+
             });
 
 
+            // ==================================
             // ACTION BUTTONS
+            // ==================================
 
             const actionCell = document.createElement("td");
 
 
-            // UPDATE BUTTON
+            // EDIT BUTTON
 
-            const updateButton = document.createElement("button");
-            updateButton.textContent = "Update";
-            updateButton.className = "update-btn";
+            const editButton = document.createElement("button");
 
-            updateButton.addEventListener("click", async function() {
+            editButton.textContent = "Edit";
+            editButton.className = "update-btn";
+            editButton.type = "button";
 
-                const customerName = prompt("Enter Customer Name:", booking.customerName);
-                if (customerName === null) return;
+            editButton.addEventListener("click", function () {
 
-                const hallName = prompt("Enter Hall Name:", booking.hallName);
-                if (hallName === null) return;
+                editingBookingId = booking.bookingID;
 
-                const eventDate = prompt("Enter Event Date (YYYY-MM-DD):", booking.eventDate);
-                if (eventDate === null) return;
+                // Fill existing booking details in form
+                customerNameInput.value = booking.customerName;
+                
+                // Keep existing hall name available in dropdown
+                const hallExists = Array.from(hallNameInput.options)
+                    .some(option => option.value === booking.hallName);
 
-                const hallCapacity = prompt("Enter Hall Capacity:", booking.hallCapacity);
-                if (hallCapacity === null) return;
-
-                const rentAmount = prompt("Enter Rent Amount:", booking.rentAmount);
-                if (rentAmount === null) return;
-
-                const bookingStatus = prompt(
-                    "Enter Booking Status (CONFIRMED, PENDING, CANCELLED):",
-                    booking.bookingStatus
-                );
-
-                if (bookingStatus === null) return;
-
-                const updatedBooking = {
-                    customerName: customerName.trim(),
-                    hallName: hallName.trim(),
-                    eventDate: eventDate.trim(),
-                    hallCapacity: Number(hallCapacity),
-                    rentAmount: Number(rentAmount),
-                    bookingStatus: bookingStatus.trim().toUpperCase()
-                };
-
-                if (
-                    !updatedBooking.customerName ||
-                    !updatedBooking.hallName ||
-                    !updatedBooking.eventDate ||
-                    !updatedBooking.bookingStatus ||
-                    updatedBooking.hallCapacity <= 50 ||
-                    updatedBooking.rentAmount <= 0
-                ) {
-                    alert("Please enter valid booking details.");
-                    return;
+                if (!hallExists && booking.hallName) {
+                    const option = document.createElement("option");
+                    option.value = booking.hallName;
+                    option.textContent = booking.hallName;
+                    hallNameInput.appendChild(option);
                 }
 
-                try {
+                hallNameInput.value = booking.hallName;
 
-                    const response = await fetch(
-                        "/api/v1/hall-bookings/" + booking.bookingID,
-                        {
-                            method: "PUT",
-                            headers: {
-                                "Content-Type": "application/json"
-                            },
-                            body: JSON.stringify(updatedBooking)
-                        }
-                    );
+                eventDateInput.value = booking.eventDate;
+                document.getElementById("hallCapacity").value =
+                    booking.hallCapacity;
 
-                    const result = await response.json();
+                document.getElementById("rentAmount").value =
+                    booking.rentAmount;
 
-                    if (!response.ok) {
-                        throw new Error(result.error || result.message || "Unable to update booking.");
-                    }
+                document.getElementById("bookingStatus").value =
+                    booking.bookingStatus;
 
-                    alert("Booking updated successfully!");
-                    loadBookings();
+                // Switch to edit mode
+                submitBtn.style.display = "none";
+                updateBtn.style.display = "inline-block";
+                cancelEditBtn.style.display = "inline-block";
 
-                } catch (error) {
+                message.style.color = "#174d35";
+                message.textContent =
+                    "Editing Booking ID: " + booking.bookingID;
 
-                    alert("Error: " + error.message);
-
-                }
+                // Scroll to booking form
+                bookingForm.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
 
             });
 
@@ -204,13 +302,16 @@ async function loadBookings() {
             // DELETE BUTTON
 
             const deleteButton = document.createElement("button");
+
             deleteButton.textContent = "Delete";
             deleteButton.className = "delete-btn";
+            deleteButton.type = "button";
 
-            deleteButton.addEventListener("click", async function() {
+            deleteButton.addEventListener("click", async function () {
 
                 const confirmDelete = confirm(
-                    "Are you sure you want to delete Booking ID " + booking.bookingID + "?"
+                    "Are you sure you want to delete Booking ID " +
+                    booking.bookingID + "?"
                 );
 
                 if (!confirmDelete) return;
@@ -219,7 +320,9 @@ async function loadBookings() {
 
                     const response = await fetch(
                         "/api/v1/hall-bookings/" + booking.bookingID,
-                        { method: "DELETE" }
+                        {
+                            method: "DELETE"
+                        }
                     );
 
                     if (!response.ok) {
@@ -227,7 +330,8 @@ async function loadBookings() {
                     }
 
                     alert("Booking deleted successfully!");
-                    loadBookings();
+
+                    await loadBookings();
 
                 } catch (error) {
 
@@ -238,10 +342,11 @@ async function loadBookings() {
             });
 
 
-            actionCell.appendChild(updateButton);
+            actionCell.appendChild(editButton);
             actionCell.appendChild(deleteButton);
 
             row.appendChild(actionCell);
+
             bookingsTableBody.appendChild(row);
 
         });
@@ -255,7 +360,83 @@ async function loadBookings() {
 }
 
 
+// ==========================================
+// UPDATE EXISTING BOOKING
+// ==========================================
+
+updateBtn.addEventListener("click", async function () {
+
+    if (editingBookingId === null) {
+        message.style.color = "red";
+        message.textContent = "Please select a booking to edit.";
+        return;
+    }
+
+    const updatedBooking = getBookingData();
+
+    if (!validateBooking(updatedBooking)) {
+        return;
+    }
+
+    message.style.color = "#174d35";
+    message.textContent = "Updating booking...";
+
+    try {
+
+        const response = await fetch(
+            "/api/v1/hall-bookings/" + editingBookingId,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(updatedBooking)
+            }
+        );
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(
+                result.error || result.message || "Unable to update booking."
+            );
+        }
+
+        message.style.color = "green";
+        message.textContent =
+            "Booking updated successfully!";
+
+        resetBookingForm();
+
+        await loadBookings();
+
+    } catch (error) {
+
+        message.style.color = "red";
+        message.textContent = "Error: " + error.message;
+
+    }
+
+});
+
+
+// ==========================================
+// CANCEL EDIT
+// ==========================================
+
+cancelEditBtn.addEventListener("click", function () {
+
+    resetBookingForm();
+
+    message.style.color = "#174d35";
+    message.textContent = "Edit cancelled.";
+
+});
+
+
+// ==========================================
 // DISPLAY REPORT RESULTS
+// ==========================================
 
 function displayReport(bookings, resultDiv) {
 
@@ -281,10 +462,12 @@ function displayReport(bookings, resultDiv) {
         "Status"
     ];
 
-    headers.forEach(function(header) {
+    headers.forEach(function (header) {
+
         const th = document.createElement("th");
         th.textContent = header;
         headerRow.appendChild(th);
+
     });
 
     thead.appendChild(headerRow);
@@ -292,7 +475,7 @@ function displayReport(bookings, resultDiv) {
 
     const tbody = document.createElement("tbody");
 
-    bookings.forEach(function(booking) {
+    bookings.forEach(function (booking) {
 
         const row = document.createElement("tr");
 
@@ -306,10 +489,12 @@ function displayReport(bookings, resultDiv) {
             booking.bookingStatus
         ];
 
-        values.forEach(function(value) {
+        values.forEach(function (value) {
+
             const cell = document.createElement("td");
             cell.textContent = value;
             row.appendChild(cell);
+
         });
 
         tbody.appendChild(row);
@@ -322,165 +507,208 @@ function displayReport(bookings, resultDiv) {
 }
 
 
+// ==========================================
 // DATE RANGE REPORT
+// ==========================================
 
-document.getElementById("dateReportBtn").addEventListener("click", async function() {
+document.getElementById("dateReportBtn")
+    .addEventListener("click", async function () {
 
-    const startDate = document.getElementById("startDate").value;
-    const endDate = document.getElementById("endDate").value;
-    const resultDiv = document.getElementById("dateReportResult");
+        const startDate = document.getElementById("startDate").value;
+        const endDate = document.getElementById("endDate").value;
 
-    if (!startDate || !endDate) {
-        resultDiv.textContent = "Please select both dates.";
-        return;
-    }
+        const resultDiv = document.getElementById("dateReportResult");
 
-    if (startDate > endDate) {
-        resultDiv.textContent = "Start date cannot be after end date.";
-        return;
-    }
-
-    try {
-
-        const response = await fetch(
-            `/api/v1/hall-bookings/reports/dates?start=${startDate}&end=${endDate}`
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.error || "Unable to generate date report.");
+        if (!startDate || !endDate) {
+            resultDiv.textContent = "Please select both dates.";
+            return;
         }
 
-        displayReport(result, resultDiv);
+        if (startDate > endDate) {
+            resultDiv.textContent =
+                "Start date cannot be after end date.";
+            return;
+        }
 
-    } catch (error) {
+        try {
 
-        resultDiv.textContent = "Error: " + error.message;
+            const params = new URLSearchParams({
+                start: startDate,
+                end: endDate
+            });
 
-    }
+            const response = await fetch(
+                `/api/v1/hall-bookings/reports/dates?${params}`
+            );
 
-});
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.error || "Unable to generate date report."
+                );
+            }
+
+            displayReport(result, resultDiv);
+
+        } catch (error) {
+
+            resultDiv.textContent = "Error: " + error.message;
+
+        }
+
+    });
 
 
+// ==========================================
 // HALL CAPACITY REPORT
+// ==========================================
 
-document.getElementById("capacityReportBtn").addEventListener("click", async function() {
+document.getElementById("capacityReportBtn")
+    .addEventListener("click", async function () {
 
-    const minCapacity = document.getElementById("minCapacity").value;
-    const resultDiv = document.getElementById("capacityReportResult");
+        const minCapacity =
+            document.getElementById("minCapacity").value;
 
-    if (!minCapacity || Number(minCapacity) <= 50) {
-        resultDiv.textContent = "Please enter a capacity greater than 50.";
-        return;
-    }
+        const resultDiv =
+            document.getElementById("capacityReportResult");
 
-    try {
-
-        const response = await fetch(
-            `/api/v1/hall-bookings/reports/capacity?minCapacity=${minCapacity}`
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.error || "Unable to generate capacity report.");
+        if (!minCapacity || Number(minCapacity) <= 50) {
+            resultDiv.textContent =
+                "Please enter a capacity greater than 50.";
+            return;
         }
 
-        displayReport(result, resultDiv);
+        try {
 
-    } catch (error) {
+            const params = new URLSearchParams({
+                minCapacity: minCapacity
+            });
 
-        resultDiv.textContent = "Error: " + error.message;
+            const response = await fetch(
+                `/api/v1/hall-bookings/reports/capacity?${params}`
+            );
 
-    }
+            const result = await response.json();
 
-});
+            if (!response.ok) {
+                throw new Error(
+                    result.error || "Unable to generate capacity report."
+                );
+            }
+
+            displayReport(result, resultDiv);
+
+        } catch (error) {
+
+            resultDiv.textContent = "Error: " + error.message;
+
+        }
+
+    });
 
 
+// ==========================================
 // BOOKING STATUS REPORT
+// ==========================================
 
-document.getElementById("statusReportBtn").addEventListener("click", async function() {
+document.getElementById("statusReportBtn")
+    .addEventListener("click", async function () {
 
-    const status = document.getElementById("reportStatus").value;
-    const resultDiv = document.getElementById("statusReportResult");
+        const status =
+            document.getElementById("reportStatus").value;
 
-    if (!status) {
-        resultDiv.textContent = "Please select a booking status.";
-        return;
-    }
+        const resultDiv =
+            document.getElementById("statusReportResult");
 
-    try {
-
-        const response = await fetch(
-            `/api/v1/hall-bookings/reports/status?status=${status}`
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.error || "Unable to generate status report.");
+        if (!status) {
+            resultDiv.textContent =
+                "Please select a booking status.";
+            return;
         }
 
-        displayReport(result, resultDiv);
+        try {
 
-    } catch (error) {
+            const params = new URLSearchParams({
+                status: status
+            });
 
-        resultDiv.textContent = "Error: " + error.message;
+            const response = await fetch(
+                `/api/v1/hall-bookings/reports/status?${params}`
+            );
 
-    }
+            const result = await response.json();
 
-});
+            if (!response.ok) {
+                throw new Error(
+                    result.error || "Unable to generate status report."
+                );
+            }
+
+            displayReport(result, resultDiv);
+
+        } catch (error) {
+
+            resultDiv.textContent = "Error: " + error.message;
+
+        }
+
+    });
 
 
-// LOAD BOOKINGS WHEN PAGE OPENS
-
-loadBookings();
-
+// ==========================================
 // DASHBOARD BUTTON NAVIGATION
+// ==========================================
 
 function scrollToSection(section) {
+
     if (section) {
+
         section.scrollIntoView({
             behavior: "smooth",
             block: "start"
         });
+
     }
+
 }
 
-const dashboardButtons = Array.from(
-    document.querySelectorAll("button")
-);
+const dashboardButtons = document.querySelectorAll(".card button");
 
 const dashboardActions = [
     {
         label: "New Booking",
-        target: document.getElementById("bookingForm")
+        target: document.querySelector(".booking-form-section")
     },
     {
         label: "View Bookings",
         target: document.querySelector(".booking-list-section")
-            || document.getElementById("bookingsTable")
     },
     {
         label: "View Reports",
-        target: document.querySelector(".booking-reports-section")
-            || document.getElementById("dateReportBtn")
+        target: document.querySelector(".reports-section")
     }
 ];
 
-dashboardActions.forEach(function(action) {
+dashboardActions.forEach(function (action, index) {
 
-    const button = dashboardButtons.find(function(btn) {
-        return btn.textContent.trim() === action.label;
-    });
+    const button = dashboardButtons[index];
 
     if (button) {
+
         button.type = "button";
 
-        button.addEventListener("click", function() {
+        button.addEventListener("click", function () {
             scrollToSection(action.target);
         });
+
     }
 
 });
+
+
+// ==========================================
+// LOAD BOOKINGS WHEN PAGE OPENS
+// ==========================================
+
+loadBookings();
