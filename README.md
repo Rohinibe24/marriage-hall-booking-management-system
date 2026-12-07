@@ -72,24 +72,22 @@ The application uses MySQL to store and manage booking information.
 6. Update Maven dependencies.
 7. Run the Spring Boot application.
 8. Open `http://localhost:8080` in your browser.
-
 ## 9. Project Output Screenshots
 
 ### Homepage
-![Homepage](01-homepage.png)
+![Homepage](01-homepage.png.png)
 
 ### Booking Created
-![Booking Created](02-booking-created.png)
+![Booking Created](02-booking-created.png.png)
 
 ### View Bookings
-![View Bookings](03-view-bookings.png)
+![View Bookings](03-view-bookings.png.png)
 
 ### Booking Updated
-![Booking Updated](04-booking-updated.png)
+![Booking Updated](04-booking-updated.png.png)
 
 ### Booking Report
-![Booking Report](05-booking-report.png)
-
+![Booking Report](05-booking-report.png.png)
 ## 10. Deployment
 
 The application is deployed using Railway cloud hosting with a MySQL database.
