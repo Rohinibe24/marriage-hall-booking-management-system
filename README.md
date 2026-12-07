@@ -72,22 +72,18 @@ The application uses MySQL to store and manage booking information.
 6. Update Maven dependencies.
 7. Run the Spring Boot application.
 8. Open `http://localhost:8080` in your browser.
+9. 
 ## 9. Project Output Screenshots
+![Homepage](https://raw.githubusercontent.com/Rohinibe24/marriage-hall-booking-management-system/main/01-homepage.png.png)
 
-### Homepage
-![Homepage](01-homepage.png.png)
+![Booking Created](https://raw.githubusercontent.com/Rohinibe24/marriage-hall-booking-management-system/main/02-booking-created.png.png)
 
-### Booking Created
-![Booking Created](02-booking-created.png.png)
+![View Bookings](https://raw.githubusercontent.com/Rohinibe24/marriage-hall-booking-management-system/main/03-view-bookings.png.png)
 
-### View Bookings
-![View Bookings](03-view-bookings.png.png)
+![Booking Updated](https://raw.githubusercontent.com/Rohinibe24/marriage-hall-booking-management-system/main/04-booking-updated.png.png)
 
-### Booking Updated
-![Booking Updated](04-booking-updated.png.png)
+![Booking Report](https://raw.githubusercontent.com/Rohinibe24/marriage-hall-booking-management-system/main/05-booking-report.png.png)
 
-### Booking Report
-![Booking Report](05-booking-report.png.png)
 ## 10. Deployment
 
 The application is deployed using Railway cloud hosting with a MySQL database.
